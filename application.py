@@ -214,8 +214,8 @@ def add_user():
 
 
 # TODO Requirement 2.3: Add a GET REST API to get users
-@app.route("/users", methods = ["GET"])
-def get_users():
+# @app.route("/users", methods = ["GET"])
+# def get_users():
     
 
 # REST API to get photos - Sends photo names back

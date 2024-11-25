@@ -1,10 +1,16 @@
 WRF Web App
 ============
 
+- name: Aria Luo
+- eid: al53332
+- bitbucketusername: arialuo@utexas.edu
+- bitbucketrepo: https://bitbucket.org/aria-cs378/assignment4/src/main/
+
+
 Run 
 ----
-1. python3 -m venv venv
-2. source venv/bin/activate
+1. python3 -m venv webapp_venv
+2. source webapp_venv/bin/activate
 3. For Google OAuth:
    - pip3.7 install --only-binary :all: greenlet
    - pip3.7 install --only-binary :all: pyopenssl
