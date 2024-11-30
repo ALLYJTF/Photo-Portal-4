@@ -12,11 +12,11 @@ Run
 1. python3 -m venv webapp_venv
 2. source webapp_venv/bin/activate
 3. For Google OAuth:
-   - pip3.7 install --only-binary :all: greenlet
-   - pip3.7 install --only-binary :all: pyopenssl
-   - pip3.7 install --only-binary :all: bcrypt
-3. pip3.7 install -r requirements.txt
-4. python3.7 application.py
+   - pip3 install --only-binary :all: greenlet
+   - pip3 install --only-binary :all: pyopenssl
+   - pip3 install --only-binary :all: bcrypt
+3. pip3 install -r requirements.txt
+4. python3 application.py
 
 
 Try
@@ -36,4 +36,7 @@ Stop
 ----
 1. Ctrl+C in the window where application.py was started
 
-
+Windows
+----
+1. virtualenv --python C:\Users\AL\AppData\Local\Programs\Python\Python312\python.exe venv_win
+2. .\venv_win\Scripts\activate

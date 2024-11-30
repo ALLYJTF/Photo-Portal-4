@@ -48,4 +48,4 @@ Thumbs.db
 *.mov
 *.wmv
 
-webapp_venv/
+venv_win/

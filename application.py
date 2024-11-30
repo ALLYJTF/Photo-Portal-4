@@ -6,7 +6,7 @@ import secrets
 
 import flask
 from flask import request
-from flask import Flask, render_template
+from flask import render_template
 
 from jinja2 import Template
 
@@ -80,7 +80,10 @@ app.secret_key = secrets.token_hex()
 log = logging.getLogger('werkzeug')
 log.setLevel(logging.ERROR)
 
-# SQLite Database creation
+# =====================================================================================
+# SQLite DATABASE CREATION
+
+# Set up
 Base = declarative_base()
 
 db_name = os.getenv("PHOTO_PORTAL_DB","photosdata.db")
@@ -89,6 +92,7 @@ engine = create_engine(db_url, future=True, connect_args={'check_same_thread': F
 
 DBSession = sessionmaker(bind=engine)
 
+# -------------------------------------------------------------------------------------
 # Class that represents Database table "PhotoData"
 class PhotoData(Base):
     __tablename__ = 'photos'
@@ -105,8 +109,9 @@ class PhotoData(Base):
     def as_dict(self):
         return {c.name: getattr(self, c.name) for c in self.__table__.columns}
 
-
-# ASSIGNMENT 4 -- Add a User table with the name 'user' (R1)
+# -------------------------------------------------------------------------------------
+# ASSIGNMENT 4 -- Class that represents database table "User Data"
+# Adds a User table with the name 'user' (R1)
 class UserData(Base):
     __tablename__ = 'user'
     id = Column(Integer, primary_key=True)
@@ -115,23 +120,14 @@ class UserData(Base):
     user_type = Column(String)
 
     def __repr__(self):
-        return "<UserData(name='%s', password='%s', user_type='%s')>" % (
-                self.name, self.password, self.user_type)
+        return "<UserData(name='%s', password='%s', user_type='%s')>" % (self.name, self.password, self.user_type)
 
     # In the as_dict method, skip the password field/attribute when returning the dict.
     def as_dict(self):
-            return {c.name: getattr(self, c.name) for c in self.__table__.columns
-                if c != 'password'}
+        return {c.name: getattr(self, c.name) for c in self.__table__.columns if c.name != 'password'}
+
         
-
-# ASSIGNMENT 4 -- Class that represents a row in the "user" table (R1)
-class User():
-    def __init__(self, user_name='', user_password='', user_type=''):
-         self.name = user_name
-         self.password = user_password
-         self.user_type = user_type
-         
-
+# -------------------------------------------------------------------------------------
 # Class that represents in-memory representation of a photo
 class Photo():
 	def __init__(self, photo_name='', date_taken='', tags=''):
@@ -142,6 +138,8 @@ class Photo():
 
 Base.metadata.create_all(engine)
 
+# =====================================================================================
+# API METHODS and HELPER METHODS
 
 # This method queries photos from the database and loads them in as in-memory list.
 def load_photos():
@@ -198,12 +196,11 @@ def add_user():
     user_type = data["user_type"]
 
     session = DBSession()
-    user = session.query(User).filter_by(name=name).first()
+    user = session.query(UserData).filter_by(name=name).first()
     if user == None:
-        
-        # Requirement 2.2: Use bcrypt to hash the password.
+        # ASSIGNMENT 4 -- Use bcrypt to hash the password (R2.2)
         hashed = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt())
-        newuser = User(name=name, password=hashed, user_type=user_type)
+        newuser = UserData(name=name, password=hashed, user_type=user_type)
         session.add(newuser)
         session.commit()
         return newuser.as_dict()
@@ -212,11 +209,38 @@ def add_user():
         status = ("User with name {name} already exists.\n").format(name=name)
         return Response(status, status=400)
 
+class User():
+	def __init__(self, user_name='', user_type=''):
+		self.name = user_name
+		self.user_type = user_type
 
 # TODO Requirement 2.3: Add a GET REST API to get users
-# @app.route("/users", methods = ["GET"])
-# def get_users():
+@app.route("/users", methods=['GET'])
+def get_users():
+    app.logger.info("Inside get_users")
+    # STEP 1: Obtaining "users" list from Database
+    session = DBSession()
+    db_user_list = session.query(UserData)
+    users = [] # List of User Objects
+    for db_user in db_user_list:
+        found = False
+        for u in users:
+            if u.name == db_user.name:
+                found = True
+
+        if not found:
+            user = User(user_name=db_user.name, 
+                        user_type=db_user.user_type)
+            users.append(user)
     
+    # STEP 2: From list "users" to JSON list        
+    user_json_list = []
+    for user in users:
+        user_json_list.append(json.dumps(user.__dict__))
+
+    ret_obj = {}
+    ret_obj["users"] = user_json_list
+    return ret_obj
 
 # REST API to get photos - Sends photo names back
 @app.route("/photos", methods=["GET"])
@@ -430,9 +454,8 @@ def upload_photo():
                             user="admin")
 
 
-# Requirement 3.2
-# - Connect the "login_with_google" form with this method
-# - For http methods list in the definition, use POST and GET
+# ASSIGNMENT 4 -- Connect the "login_with_google" form with this method (R3.2)
+@app.route("/authorize", methods=["POST", "GET"])
 def authorize():
     if not os.path.exists(CLIENT_SECRETS_FILE):
         return render_template('google-oauth-client-secrets-file-missing.html')
@@ -511,7 +534,7 @@ def logout():
         del flask.session['credentials']
 
     if "@gmail.com" in user:
-    	return flask.redirect("/")
+        return flask.redirect("/")
     else:
         return flask.redirect("/admin")
 
@@ -537,9 +560,15 @@ def login():
         upload_form_display = "display:block;"
         slide_show_display = "display:block;"
 
-        # Requirement 2.4
-        # Requirement 2.5
-
+        # ASSIGNMENT 4 -- Username Error (R2.4)
+        session = DBSession()
+        matching_user = session.query(UserData).filter_by(name=username).first()
+        if matching_user == None:
+            return render_template('username.html', username=username)
+        
+        # ASSIGNMENT 4 -- Password Error (R2.5)
+        if not bcrypt.checkpw(password.encode('utf-8'), matching_user.password):
+            return render_template('password.html')
         
     # Load credentials from the session.
     if 'credentials' in flask.session:
@@ -550,10 +579,13 @@ def login():
         print("User email:" + user_email)
         user = user_email
 
-        # Requirement 3.3
-        # - Insert User in the DB
-        # - Leave password empty
-
+        # ASSIGNMENT 4 -- Insert User in the DB & Leave password empty (R3.3)
+        session = DBSession()
+        matching_user = session.query(UserData).filter_by(name=user_email).first()
+        if matching_user == None: 
+            new_gen_user = UserData(name=user_email, password="", user_type=type_of_user)
+            session.add(new_gen_user)
+            session.commit()
 
         flask.session['credentials'] = credentials_to_dict(credentials)
         upload_form_display = "display:none;"
