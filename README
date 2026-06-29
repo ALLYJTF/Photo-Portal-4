@@ -1,12 +1,6 @@
 WRF Web App
 ============
 
-- name: Aria Luo
-- eid: al53332
-- bitbucketusername: arialuo@utexas.edu
-- bitbucketrepo: https://bitbucket.org/aria-cs378/assignment4/src/main/
-
-
 Run 
 ----
 1. python3 -m venv webapp_venv
